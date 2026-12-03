@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { CloudUpload, Link2, ShieldCheck, Timer } from '@lucide/vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { Button } from '@/components/ui/button';
+import { navigationPrefetch } from '@/lib/prefetch';
 import { dashboard, login, register } from '@/routes';
 
 const features = [
@@ -47,14 +48,20 @@ const features = [
             <div class="flex items-center gap-2">
                 <ThemeToggle />
                 <Button v-if="$page.props.auth.user" as-child>
-                    <Link :href="dashboard()">Dashboard</Link>
+                    <Link :href="dashboard()" :prefetch="navigationPrefetch"
+                        >Dashboard</Link
+                    >
                 </Button>
                 <template v-else>
                     <Button variant="outline" as-child>
-                        <Link :href="register()">Register</Link>
+                        <Link :href="register()" :prefetch="navigationPrefetch"
+                            >Register</Link
+                        >
                     </Button>
                     <Button as-child>
-                        <Link :href="login()">Log in</Link>
+                        <Link :href="login()" :prefetch="navigationPrefetch"
+                            >Log in</Link
+                        >
                     </Button>
                 </template>
             </div>
