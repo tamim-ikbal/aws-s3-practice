@@ -1,0 +1,1221 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Raised & Well design system.
+ * Only --p (primary) and --a (accent) are brand inputs; every other value is fixed.
+ * The shadcn-style names (--background, --primary, --muted-foreground…) are mapped onto
+ * the system tokens below so the existing UI primitives pick the system up.
+ */
+@theme inline {
+    --font-sans:
+        'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji',
+        'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Hierarchy comes from size, ink and layers, never from weight. */
+    --font-weight-semibold: 500;
+    --font-weight-bold: 500;
+    --font-weight-extrabold: 500;
+
+    /* Body and table cells are 13px. */
+    --text-sm: 0.8125rem;
+    --text-sm--line-height: 1.5;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 12px;
+    --radius-2xl: 16px;
+    --radius-card: 16px;
+
+    --shadow-card: var(--card-shadow);
+    --shadow-pop: var(--pop-shadow);
+
+    --ease-spring: var(--spring);
+    --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* System tokens */
+    --color-bg: var(--bg);
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-3: var(--ink-3);
+    --color-surface: var(--surface);
+    --color-subtle: var(--subtle);
+    --color-hover: var(--hover);
+    --color-line: var(--line);
+    --color-sidebar-hover: var(--sidebar-hover);
+    --color-brand: var(--brand);
+    --color-brand-hover: var(--brand-hover);
+    --color-brand-tint: var(--brand-tint);
+    --color-brand-ink: var(--brand-ink);
+    --color-brand-accent: var(--brand-accent);
+    --color-brand-accent-tint: var(--brand-accent-tint);
+    --color-ok: var(--ok);
+    --color-ok-tint: var(--ok-tint);
+    --color-warn: var(--warn);
+    --color-warn-tint: var(--warn-tint);
+    --color-bad: var(--bad);
+    --color-bad-tint: var(--bad-tint);
+    --color-info: var(--info);
+    --color-info-tint: var(--info-tint);
+    --color-gold: var(--gold);
+    --color-gold-tint: var(--gold-tint);
+    --color-well: var(--well);
+    --color-chip: var(--chip);
+    --color-chip-edge: var(--chip-edge);
+    --color-overlay: var(--overlay);
+
+    /* shadcn names used by the UI primitives */
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar-background);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+/* ===================== Tokens (light) ===================== */
+:root {
+    --p: #1d5bd8; /* INPUT: primary brand colour (Ocean blue) */
+    --a: #e8742a; /* INPUT: accent (Orange), charts and the odd icon tile only */
+
+    --bg: #fafafb;
+    --ink: #17242a;
+    --ink-2: #5a6266;
+    --ink-3: #676e72;
+    --surface: #ffffff;
+    --subtle: #f4f4f6;
+    --muted: #efeff2;
+    --hover: #ebebef;
+    --line: #e3e3e8;
+    --input: #dcdce2;
+    --sidebar: #f4f4f6;
+    --sidebar-hover: #e9e9ed;
+
+    --brand: var(--p);
+    --brand-hover: color-mix(in oklab, var(--p) 82%, black);
+    --brand-tint: color-mix(in oklab, var(--p) 9%, white);
+    --brand-ink: #ffffff;
+    --brand-top: color-mix(in oklab, var(--p) 84%, white);
+    --brand-bottom: color-mix(in oklab, var(--p) 84%, black);
+    --brand-glow: color-mix(in oklab, var(--p) 75%, transparent);
+
+    --brand-accent: var(--a);
+    --brand-accent-tint: color-mix(in oklab, var(--a) 10%, white);
+
+    --gold: #8a6100;
+    --gold-tint: #f8f0dc;
+    --ok: #15803d;
+    --ok-tint: #ecfdf3;
+    --warn: #b45309;
+    --warn-tint: #fff7e8;
+    --bad: #b91c1c;
+    --bad-tint: #fef2f2;
+    --info: #2563eb;
+    --info-tint: #eff6ff;
+
+    --chart-1: var(--brand);
+    --chart-2: #cfcfd6;
+    --chart-3: var(--brand-accent);
+    --chart-4: #c8962b;
+    --chart-5: #a1a1aa;
+
+    --popover: #ffffff;
+    --surface-top: #ffffff;
+    --surface-bottom: #f7f7f9;
+    --well: #f1f1f4;
+    --rim: rgba(255, 255, 255, 0.9);
+    --chip: #ffffff;
+    --chip-edge: #dedee4;
+    --tile-top: #ffffff;
+    --tile-bottom: #efeff3;
+    --dot: rgba(23, 36, 42, 0.05);
+    --overlay: rgba(23, 36, 42, 0.36);
+    --card-shadow: 0 10px 24px -16px rgba(23, 36, 42, 0.25);
+    --pop-shadow:
+        0 24px 56px -18px rgba(23, 36, 42, 0.3),
+        0 4px 12px -6px rgba(23, 36, 42, 0.14);
+    --well-shadow: inset 0 1px 2px rgba(23, 36, 42, 0.06);
+
+    --spring: linear(
+        0,
+        0.087 3.4%,
+        0.317 7.6%,
+        0.634 12.7%,
+        0.897 18.2%,
+        1.035 23.6%,
+        1.074 28.2%,
+        1.066 33.6%,
+        1.021 44.5%,
+        1.003 52.7%,
+        0.996 63.2%,
+        1
+    );
+
+    /* shadcn mapping */
+    --background: var(--bg);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover-foreground: var(--ink);
+    --primary: var(--brand);
+    --primary-foreground: var(--brand-ink);
+    --secondary: var(--muted);
+    --secondary-foreground: var(--ink);
+    --muted-foreground: var(--ink-2);
+    --accent: var(--muted);
+    --accent-foreground: var(--ink);
+    --destructive: var(--bad);
+    --destructive-foreground: var(--bad-tint);
+    --border: var(--line);
+    --ring: var(--brand);
+    --radius: 10px;
+    --sidebar-background: var(--sidebar);
+    --sidebar-foreground: var(--ink-2);
+    --sidebar-primary: var(--p);
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: var(--sidebar-hover);
+    --sidebar-accent-foreground: var(--ink);
+    --sidebar-border: var(--line);
+    --sidebar-ring: var(--brand);
+
+    color-scheme: light;
+}
+
+/* ===================== Tokens (dark) ===================== */
+/* Near-black, faintly warm. Never navy. Brand gets lighter, not more saturated. */
+.dark {
+    --bg: #0c0b0e;
+    --ink: #efeef1;
+    --ink-2: #a7a6ab;
+    --ink-3: #8e8d94;
+    --surface: #131417;
+    --subtle: #161618;
+    --muted: #1c1b1e;
+    --hover: #232323;
+    --line: #222124;
+    --input: #2a2a2d;
+    --sidebar: #0f0f11;
+    --sidebar-hover: #1c1b1e;
+
+    --brand: color-mix(in oklab, var(--p) 55%, white);
+    --brand-hover: color-mix(in oklab, var(--p) 45%, white);
+    --brand-tint: color-mix(in oklab, var(--brand) 14%, transparent);
+    --brand-ink: color-mix(in oklab, var(--p) 25%, black);
+    --brand-accent-tint: color-mix(in oklab, var(--a) 16%, transparent);
+
+    --gold: #e3b65a;
+    --gold-tint: rgba(227, 182, 90, 0.13);
+    --ok: #4ade80;
+    --ok-tint: rgba(74, 222, 128, 0.12);
+    --warn: #fbbf24;
+    --warn-tint: rgba(251, 191, 36, 0.12);
+    --bad: #f45f56;
+    --bad-tint: rgba(244, 95, 86, 0.13);
+    --info: #60a5fa;
+    --info-tint: rgba(96, 165, 250, 0.12);
+    --chart-2: #38383f;
+    --chart-4: #e3b65a;
+    --chart-5: #52525b;
+
+    --popover: #181818;
+    --surface-top: #1b1d21;
+    --surface-bottom: #131417;
+    --well: #0b0a0d;
+    --rim: rgba(255, 255, 255, 0.07);
+    --chip: #18181a;
+    --chip-edge: #2a2a2d;
+    --tile-top: #29292e;
+    --tile-bottom: #1b1b1f;
+    --dot: rgba(255, 255, 255, 0.045);
+    --overlay: rgba(5, 5, 8, 0.66);
+    --card-shadow: 0 14px 30px -14px rgba(0, 0, 0, 0.7);
+    --pop-shadow:
+        0 28px 64px -16px rgba(0, 0, 0, 0.85),
+        0 6px 16px -8px rgba(0, 0, 0, 0.6);
+    --well-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.55);
+
+    --sidebar-primary-foreground: #ffffff;
+
+    color-scheme: dark;
+}
+
+/* ===================== Base ===================== */
+@layer base {
+    *,
+    ::after,
+    ::before,
+    ::backdrop,
+    ::file-selector-button {
+        border-color: var(--line);
+    }
+
+    html {
+        background: var(--sidebar);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+        @apply bg-sidebar text-sm text-foreground;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--brand);
+        outline-offset: 2px;
+    }
+
+    ::selection {
+        background: color-mix(in oklab, var(--brand) 25%, transparent);
+    }
+
+    ::-webkit-scrollbar {
+        width: 8px;
+        height: 8px;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        border-radius: 8px;
+        background: color-mix(in oklab, var(--ink) 14%, transparent);
+    }
+
+    svg.lucide {
+        stroke-width: 1.5;
+    }
+
+    a {
+        transition: color 150ms ease;
+    }
+}
+
+/* ===================== Components ===================== */
+@layer components {
+    /* Layer 2: the dotted canvas of the content panel. */
+    .dots {
+        background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+
+    /* Layer 3: every card, stat and panel. */
+    .raised {
+        min-width: 0;
+        border: 1px solid var(--chip-edge);
+        border-radius: 16px;
+        background: linear-gradient(
+            180deg,
+            var(--surface-top),
+            var(--surface-bottom)
+        );
+        box-shadow:
+            inset 0 1px 0 var(--rim),
+            var(--card-shadow);
+        padding: 6px;
+    }
+
+    /* Header row of a raised card; it sits on the raised layer, above the well. */
+    .card-head {
+        display: flex;
+        min-height: 36px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 10px 10px;
+    }
+
+    /* Layer 4: the recessed body inside a card. */
+    .well {
+        border-radius: 12px;
+        background: var(--well);
+        box-shadow:
+            var(--well-shadow),
+            0 1px 0 var(--rim);
+    }
+
+    /* Layer 5: bevelled tiles, chips, active segments. */
+    .tile {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--chip-edge);
+        border-radius: 8px;
+        background: linear-gradient(
+            180deg,
+            var(--tile-top),
+            var(--tile-bottom)
+        );
+        box-shadow: inset 0 1px 0 var(--rim);
+        color: var(--ink-2);
+    }
+
+    .chip {
+        display: inline-flex;
+        height: 22px;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid var(--chip-edge);
+        border-radius: 7px;
+        background: var(--chip);
+        padding: 0 8px;
+        font-size: 12px;
+        font-weight: 500;
+        white-space: nowrap;
+        color: color-mix(in oklab, var(--ink) 90%, transparent);
+        box-shadow: inset 0 1px 0 var(--rim);
+    }
+
+    .tag {
+        display: inline-flex;
+        height: 22px;
+        align-items: center;
+        border: 1px solid var(--chip-edge);
+        border-radius: 7px;
+        padding: 0 6px;
+        font-size: 11px;
+        white-space: nowrap;
+        color: var(--ink-2);
+    }
+
+    /* Colour lives in this 8px glowing swatch, never in a chip fill. */
+    .swatch {
+        display: inline-block;
+        flex-shrink: 0;
+        width: 8px;
+        height: 8px;
+        border-radius: 3px;
+        background: currentColor;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.35),
+            0 0 8px -1px currentColor;
+    }
+
+    .surface-popover {
+        border: 1px solid var(--chip-edge);
+        background: var(--popover);
+        color: var(--ink);
+        box-shadow:
+            inset 0 1px 0 var(--rim),
+            var(--pop-shadow);
+    }
+
+    .btn-primary {
+        color: var(--brand-ink);
+        background: linear-gradient(
+                180deg,
+                var(--brand-top) 0%,
+                var(--p) 52%,
+                var(--brand-bottom) 100%
+            )
+            border-box;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.22),
+            0 6px 18px -6px var(--brand-glow);
+    }
+
+    .dark .btn-primary {
+        color: #fff;
+    }
+
+    .btn-primary:hover {
+        filter: brightness(1.1);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.26),
+            0 8px 26px -5px var(--brand-glow);
+    }
+
+    .kbd {
+        display: inline-flex;
+        height: 20px;
+        min-width: 20px;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--chip-edge);
+        border-radius: 6px;
+        padding: 0 5px;
+        font: 10.5px var(--font-mono);
+        color: var(--ink-2);
+    }
+
+    .count {
+        border-radius: 6px;
+        background: color-mix(in oklab, var(--ink) 6%, transparent);
+        padding: 1px 6px;
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink-2);
+    }
+
+    .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+    }
+
+    .num {
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .figure {
+        font-size: 20px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        color: var(--ink);
+    }
+
+    @media (min-width: 768px) {
+        .figure {
+            font-size: 26px;
+        }
+    }
+
+    .page-title {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.2;
+        font-weight: 500;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+    }
+
+    @media (min-width: 768px) {
+        .page-title {
+            font-size: 22px;
+        }
+    }
+
+    .section-title {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    .card-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    .card-desc {
+        font-size: 12px;
+        color: var(--ink-2);
+    }
+
+    /* Standalone tables: framed, on the sidebar tone. */
+    .table-frame {
+        overflow-x: auto;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--sidebar);
+    }
+
+    .table-frame table,
+    .well table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .table-frame thead,
+    .well thead {
+        background: transparent;
+    }
+
+    .table-frame th,
+    .well th {
+        height: 36px;
+        padding: 0 16px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 400;
+        white-space: nowrap;
+        color: var(--ink-3);
+    }
+
+    .table-frame td,
+    .well td {
+        padding: 10px 16px;
+        vertical-align: middle;
+    }
+
+    .table-frame tbody tr,
+    .well tbody tr {
+        border-top: 1px solid var(--line);
+        transition: background-color 150ms ease;
+    }
+
+    .table-frame tbody tr:hover,
+    .well tbody tr:hover {
+        background: var(--subtle);
+    }
+
+    /* Empty states: dashed, no fill. */
+    .empty-state {
+        border: 1px dashed var(--chip-edge);
+        border-radius: 12px;
+        padding: 32px 16px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--ink-2);
+    }
+
+    /* Motion */
+    .press {
+        transition:
+            transform 240ms var(--spring),
+            filter 150ms ease,
+            background-color 150ms ease,
+            border-color 150ms ease,
+            box-shadow 150ms ease,
+            color 150ms ease;
+    }
+
+    .press:active:not(:disabled) {
+        transform: scale(0.965);
+    }
+
+    .stagger > * {
+        animation: rise 380ms var(--ease-out-soft) backwards;
+    }
+
+    .stagger > :nth-child(1) {
+        animation-delay: 40ms;
+    }
+
+    .stagger > :nth-child(2) {
+        animation-delay: 75ms;
+    }
+
+    .stagger > :nth-child(3) {
+        animation-delay: 110ms;
+    }
+
+    .stagger > :nth-child(4) {
+        animation-delay: 145ms;
+    }
+
+    .stagger > :nth-child(n + 5) {
+        animation-delay: 180ms;
+    }
+
+    .pop-in {
+        animation: pop 340ms var(--spring) backwards;
+    }
+
+    .skeleton {
+        border-radius: 6px;
+        background: linear-gradient(
+            90deg,
+            var(--muted) 25%,
+            var(--subtle) 50%,
+            var(--muted) 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.4s linear infinite;
+    }
+}
+
+/* ===================== Patterns (Raised & Well patterns.css) ===================== */
+@layer components {
+    /* Content panel: inset canvas with the dot grid. */
+    .canvas {
+        border: 1px solid var(--line);
+        background-color: var(--bg);
+        background-image: radial-gradient(var(--dot) 1px, transparent 1px);
+        background-size: 22px 22px;
+    }
+
+    .page {
+        display: flex;
+        width: 100%;
+        max-width: 1400px;
+        flex-direction: column;
+        gap: 24px;
+        margin: 0 auto;
+        padding: 24px 16px;
+    }
+
+    @media (min-width: 768px) {
+        .page {
+            padding: 32px;
+        }
+    }
+
+    .page-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    .page-desc {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--ink-2);
+    }
+
+    .page-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .stats {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    @media (min-width: 1280px) {
+        .stats {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    .stat-head {
+        display: flex;
+        min-height: 36px;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 8px 8px;
+    }
+
+    .stat-body {
+        padding: 14px 16px;
+    }
+
+    .stat-fact {
+        margin-top: 4px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--ink-2);
+    }
+
+    .tile-24 {
+        width: 24px;
+        height: 24px;
+    }
+
+    .tile-24 svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    .toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    /* Segmented control: a well track with a bevelled active item. */
+    .seg {
+        display: inline-flex;
+        max-width: 100%;
+        gap: 2px;
+        overflow-x: auto;
+        border-radius: 11px;
+        background: var(--well);
+        box-shadow:
+            var(--well-shadow),
+            0 1px 0 var(--rim);
+        padding: 3px;
+    }
+
+    .seg-item {
+        display: inline-flex;
+        height: 30px;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        padding: 0 12px;
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        color: var(--ink-2);
+        cursor: pointer;
+    }
+
+    .seg-item:hover {
+        color: var(--ink);
+    }
+
+    .seg-item[aria-checked='true'] {
+        border-color: var(--chip-edge);
+        background: linear-gradient(
+            180deg,
+            var(--tile-top),
+            var(--tile-bottom)
+        );
+        box-shadow: inset 0 1px 0 var(--rim);
+        color: var(--ink);
+    }
+
+    /* Form control: 36px, 10px radius, subtle fill, brand focus ring. */
+    .control {
+        height: 36px;
+        width: 100%;
+        border: 1px solid var(--input);
+        border-radius: 10px;
+        background: var(--subtle);
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--ink);
+        outline: none;
+        transition:
+            border-color 150ms ease,
+            box-shadow 150ms ease;
+    }
+
+    .control::placeholder {
+        color: var(--ink-2);
+    }
+
+    .control:hover {
+        border-color: color-mix(in oklab, var(--ink) 20%, transparent);
+    }
+
+    .control:focus-visible {
+        border-color: var(--brand);
+        box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 25%, transparent);
+        outline: none;
+    }
+
+    @media (max-width: 767px) {
+        .control {
+            font-size: 16px;
+        }
+    }
+
+    /* Data table flush inside a well. */
+    .table-scroll {
+        overflow-x: auto;
+    }
+
+    .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .data-table th {
+        height: 36px;
+        padding: 0 16px;
+        text-align: left;
+        font-size: 12px;
+        font-weight: 400;
+        white-space: nowrap;
+        color: var(--ink-3);
+    }
+
+    .data-table td {
+        padding: 10px 16px;
+        vertical-align: middle;
+        color: var(--ink);
+    }
+
+    .data-table tbody tr {
+        border-top: 1px solid var(--line);
+        transition: background-color 150ms ease;
+    }
+
+    .data-table tbody tr:hover {
+        background: color-mix(in oklab, var(--ink) 3%, transparent);
+    }
+
+    .data-table .r {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .data-table .muted {
+        color: var(--ink-2);
+    }
+
+    .data-table .row-title {
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    .data-table .row-sub {
+        margin-top: 2px;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--ink-3);
+    }
+
+    .data-table .row-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 2px;
+    }
+
+    /* Phones: rows become stacked cards with the label beside each value. */
+    @media (max-width: 767px) {
+        .data-table thead {
+            display: none;
+        }
+
+        .data-table,
+        .data-table tbody,
+        .data-table tr,
+        .data-table td {
+            display: block;
+        }
+
+        .data-table tbody tr {
+            padding: 8px 0;
+        }
+
+        .data-table td {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 6px 16px;
+            text-align: right;
+        }
+
+        .data-table td[data-label]::before {
+            content: attr(data-label);
+            flex-shrink: 0;
+            font-size: 12px;
+            color: var(--ink-3);
+        }
+
+        .data-table td.empty-row {
+            justify-content: center;
+        }
+    }
+
+    .empty {
+        padding: 40px 16px;
+        text-align: center;
+        font-size: 13px;
+        color: var(--ink-2);
+    }
+
+    .empty b {
+        display: block;
+        margin-bottom: 2px;
+        font-weight: 500;
+        color: var(--ink);
+    }
+
+    .vdivider {
+        width: 1px;
+        height: 16px;
+        flex-shrink: 0;
+        background: var(--line);
+    }
+
+    .logo-mark {
+        display: inline-flex;
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        border-radius: 7px;
+        background: linear-gradient(
+            180deg,
+            var(--brand-top),
+            var(--p) 52%,
+            var(--brand-bottom)
+        );
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.22),
+            0 6px 18px -6px var(--brand-glow);
+        color: var(--brand-ink);
+    }
+
+    .s-ok {
+        color: var(--ok);
+    }
+
+    .s-warn {
+        color: var(--warn);
+    }
+
+    .s-bad {
+        color: var(--bad);
+    }
+
+    .s-info {
+        color: var(--info);
+    }
+
+    .s-neutral {
+        color: var(--ink-3);
+    }
+
+    .s-brand {
+        color: var(--brand);
+    }
+
+    /* Sidebar 07 (icon tiles) collapsing to rail 07 (section capsules). Geometry stays fixed so nothing jumps. */
+    .nav-capsule {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        border-radius: 12px;
+        padding: 3px;
+        transition:
+            background-color 200ms ease,
+            box-shadow 200ms ease;
+    }
+
+    .group[data-collapsible='icon'] .nav-capsule {
+        background: var(--well);
+        box-shadow:
+            var(--well-shadow),
+            0 1px 0 var(--rim);
+    }
+
+    .nav-group-title {
+        display: flex;
+        height: 30px;
+        align-items: center;
+        overflow: hidden;
+        padding: 0 8px;
+        font-size: 12px;
+        white-space: nowrap;
+        color: var(--ink-3);
+        transition:
+            height 200ms var(--ease-out-soft),
+            opacity 150ms ease;
+    }
+
+    .group[data-collapsible='icon'] .nav-group-title {
+        height: 8px;
+        opacity: 0;
+    }
+
+    .nav-label {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        transition: opacity 150ms ease;
+    }
+
+    .group[data-collapsible='icon'] .nav-label {
+        opacity: 0;
+    }
+}
+
+@layer base {
+    /* Sidebar 07 rows: 36px, 5px side padding, 10px radius, tile icon. Fixed in base with !important so the shadcn collapsed utilities cannot resize them. */
+    .nav-tile-item {
+        height: 36px !important;
+        gap: 10px !important;
+        padding: 0 5px !important;
+        border: 1px solid transparent !important;
+        border-radius: 10px !important;
+        color: var(--ink-2);
+        transition:
+            background-color 150ms ease,
+            color 150ms ease,
+            width 200ms var(--ease-out-soft),
+            transform 240ms var(--spring) !important;
+    }
+
+    .nav-tile-item:hover {
+        background: var(--sidebar-hover) !important;
+        color: var(--ink) !important;
+    }
+
+    .nav-tile-item:active {
+        transform: scale(0.965);
+    }
+
+    .nav-tile-item:hover .tile {
+        color: var(--ink);
+    }
+
+    .nav-tile-item[data-active='true'] {
+        border-color: var(--chip-edge) !important;
+        background: var(--sidebar-hover) !important;
+        box-shadow: inset 0 1px 0 var(--rim);
+        font-weight: 500;
+        color: var(--ink) !important;
+    }
+
+    .nav-tile-item[data-active='true'] .tile {
+        color: var(--brand);
+    }
+
+    .group[data-collapsible='icon'] .nav-tile-item {
+        width: 34px !important;
+        height: 36px !important;
+        padding: 0 5px !important;
+        border-radius: 8px !important;
+    }
+
+    .group[data-collapsible='icon'] .nav-tile-item .tile {
+        border-color: transparent;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .group[data-collapsible='icon'] .nav-tile-item:hover {
+        background: var(--muted) !important;
+    }
+
+    .group[data-collapsible='icon'] .nav-tile-item[data-active='true'] {
+        background: linear-gradient(
+            180deg,
+            var(--tile-top),
+            var(--tile-bottom)
+        ) !important;
+    }
+
+    .nav-tile-item .tile {
+        width: 24px;
+        height: 24px;
+        transition:
+            background-color 200ms ease,
+            border-color 200ms ease,
+            box-shadow 200ms ease,
+            color 150ms ease;
+    }
+
+    .nav-tile-item .tile svg {
+        width: 14px;
+        height: 14px;
+    }
+}
+
+@keyframes rise {
+    from {
+        opacity: 0;
+        transform: translateY(7px);
+    }
+}
+
+@keyframes pop {
+    from {
+        opacity: 0;
+        filter: blur(5px);
+        transform: scale(0.95) translateY(5px);
+    }
+}
+
+@keyframes shimmer {
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Checked checkbox uses the brand gradient with a white tick. */
+@layer components {
+    [data-slot='checkbox'][data-state='checked'] {
+        background: linear-gradient(
+            180deg,
+            var(--brand-top),
+            var(--p) 52%,
+            var(--brand-bottom)
+        );
+    }
+}
+
+/* Sidebar user row: 44px, avatar keeps its x position when the sidebar collapses. */
+@layer base {
+    .nav-user-btn {
+        height: 44px !important;
+        gap: 8px !important;
+        padding: 0 6px !important;
+        border-radius: 8px !important;
+        transition:
+            background-color 150ms ease,
+            width 200ms var(--ease-out-soft),
+            transform 240ms var(--spring) !important;
+    }
+
+    .nav-user-btn:hover {
+        background: var(--sidebar-hover) !important;
+    }
+
+    .group[data-collapsible='icon'] .nav-user-btn {
+        width: 40px !important;
+        height: 44px !important;
+        padding: 0 6px !important;
+    }
+}
+
+/* Toasts share the popover surface. */
+@layer components {
+    [data-sonner-toast][data-styled='true'] {
+        box-shadow:
+            inset 0 1px 0 var(--rim),
+            var(--pop-shadow) !important;
+        font-size: 13px;
+    }
+}
