@@ -28,6 +28,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware('throttle:60,1')->group(function () {
     Route::get('s/{token}', [SharedFileController::class, 'show'])->name('shared.show');
+    Route::get('s/{token}/preview', [SharedFileController::class, 'preview'])->name('shared.preview');
     Route::get('s/{token}/download', [SharedFileController::class, 'download'])->name('shared.download');
 });
 

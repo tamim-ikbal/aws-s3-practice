@@ -15,6 +15,7 @@ class CreateSharedDownloadUrl
         $file = $shareLink->file;
 
         $shareLink->increment('download_count', 1, ['last_downloaded_at' => now()]);
+        $shareLink->downloads()->create();
 
         $options = [
             'ResponseContentDisposition' => 'attachment; filename="'.addcslashes($file->name, '"\\').'"',

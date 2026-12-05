@@ -15,6 +15,8 @@ export type ShareLinkRow = {
     expires_at: string;
     is_expired: boolean;
     download_count: number;
+    /** Downloads per day for the last seven days, oldest first. */
+    activity: number[];
     created_at: string | null;
 };
 

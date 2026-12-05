@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { Form, Head } from '@inertiajs/vue3';
+import { Form, Head, router } from '@inertiajs/vue3';
 import { Copy, Link2, Trash2 } from '@lucide/vue';
 import { computed, reactive, ref } from 'vue';
 import { toast } from 'vue-sonner';
 import ShareLinkController from '@/actions/App/Http/Controllers/ShareLinks/ShareLinkController';
+import CountdownRing from '@/components/CountdownRing.vue';
 import DurationSelect from '@/components/DurationSelect.vue';
 import Heading from '@/components/Heading.vue';
+import Sparkline from '@/components/Sparkline.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -73,6 +75,11 @@ const visibleLinks = computed(() =>
 
 function durationFor(linkId: number): string {
     return extendDurations[linkId] ?? props.durations[1]?.value ?? '1d';
+}
+
+/** A link ran out while the page was open: fetch fresh rows so it moves to Expired. */
+function refreshLinks(): void {
+    router.reload({ only: ['shareLinks'] });
 }
 
 async function copy(url: string): Promise<void> {
@@ -179,29 +186,27 @@ async function copy(url: string): Promise<void> {
                                         class="flex flex-col items-end gap-1 md:items-start"
                                     >
                                         <Badge
-                                            :variant="
-                                                link.is_expired
-                                                    ? 'secondary'
-                                                    : 'ok'
-                                            "
+                                            v-if="link.is_expired"
+                                            variant="secondary"
+                                            >Expired</Badge
                                         >
-                                            {{
-                                                link.is_expired
-                                                    ? 'Expired'
-                                                    : 'Active'
-                                            }}
-                                        </Badge>
+                                        <CountdownRing
+                                            v-else
+                                            :starts-at="link.created_at"
+                                            :ends-at="link.expires_at"
+                                            :size="22"
+                                            :stroke="3"
+                                            :title="`Ends ${formatDateTime(link.expires_at)}`"
+                                            @expired="refreshLinks"
+                                        />
                                         <span
+                                            v-if="link.is_expired"
                                             class="text-xs text-ink-2"
                                             :title="
                                                 formatDateTime(link.expires_at)
                                             "
                                         >
-                                            {{
-                                                link.is_expired
-                                                    ? 'Ended'
-                                                    : 'Ends'
-                                            }}
+                                            Ended
                                             {{
                                                 formatRelative(link.expires_at)
                                             }}
@@ -209,7 +214,17 @@ async function copy(url: string): Promise<void> {
                                     </div>
                                 </td>
                                 <td data-label="Downloads" class="r">
-                                    {{ link.download_count.toLocaleString() }}
+                                    <div
+                                        class="inline-flex items-center gap-2.5"
+                                    >
+                                        <Sparkline
+                                            v-if="link.activity.length"
+                                            :values="link.activity"
+                                        />
+                                        <span class="num min-w-6">{{
+                                            link.download_count.toLocaleString()
+                                        }}</span>
+                                    </div>
                                 </td>
                                 <td data-label="Extend">
                                     <Form

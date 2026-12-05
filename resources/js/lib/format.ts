@@ -45,3 +45,41 @@ export function formatRelative(iso: string): string {
 
     return formatter.format(seconds, 'second');
 }
+
+/**
+ * Time left as a short countdown, e.g. "2d 4h", "3h 12m" or "04:59".
+ */
+export function formatCountdown(milliseconds: number): string {
+    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const days = Math.floor(totalSeconds / 86400);
+    const hours = Math.floor((totalSeconds % 86400) / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+
+    if (days > 0) {
+        return `${days}d ${hours}h`;
+    }
+
+    if (hours > 0) {
+        return `${hours}h ${minutes}m`;
+    }
+
+    return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+/**
+ * Time left as a ticking clock with seconds, e.g. "2d 04:12:09" or "04:12:09".
+ */
+export function formatClock(milliseconds: number): string {
+    const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+    const days = Math.floor(totalSeconds / 86400);
+    const clock = [
+        Math.floor((totalSeconds % 86400) / 3600),
+        Math.floor((totalSeconds % 3600) / 60),
+        totalSeconds % 60,
+    ]
+        .map((part) => String(part).padStart(2, '0'))
+        .join(':');
+
+    return days > 0 ? `${days}d ${clock}` : clock;
+}

@@ -2,6 +2,7 @@
 
 use App\Models\File;
 use App\Models\ShareLink;
+use App\Models\ShareLinkDownload;
 use App\Models\User;
 use Illuminate\Support\Facades\Storage;
 
@@ -105,7 +106,51 @@ test('anyone can open an active link and download the file', function () {
     $this->get(route('shared.download', $shareLink->token))->assertRedirect();
 
     expect($shareLink->refresh()->download_count)->toBe(1)
-        ->and($shareLink->last_downloaded_at)->not->toBeNull();
+        ->and($shareLink->last_downloaded_at)->not->toBeNull()
+        ->and($shareLink->downloads()->count())->toBe(1);
+});
+
+test('previewable files open inline without counting as a download', function () {
+    $shareLink = ShareLink::factory()->create();
+    $shareLink->file->update(['mime_type' => 'image/png']);
+    Storage::disk($shareLink->file->disk)->put($shareLink->file->path, 'contents');
+
+    $this->get(route('shared.show', $shareLink->token))
+        ->assertInertia(fn ($page) => $page->where('file.preview_kind', 'image'));
+
+    $this->get(route('shared.preview', $shareLink->token))->assertRedirect();
+
+    expect($shareLink->refresh()->download_count)->toBe(0)
+        ->and($shareLink->downloads()->count())->toBe(0);
+});
+
+test('files that could run scripts are never previewed', function (string $mimeType) {
+    $shareLink = ShareLink::factory()->create();
+    $shareLink->file->update(['mime_type' => $mimeType]);
+
+    $this->get(route('shared.show', $shareLink->token))
+        ->assertInertia(fn ($page) => $page->where('file.preview_kind', null));
+
+    $this->get(route('shared.preview', $shareLink->token))->assertNotFound();
+})->with(['image/svg+xml', 'text/html', 'application/zip']);
+
+test('expired links cannot be previewed', function () {
+    $shareLink = ShareLink::factory()->expired()->create();
+
+    $this->get(route('shared.preview', $shareLink->token))->assertStatus(410);
+});
+
+test('share links page includes seven days of download activity per link', function () {
+    $this->freezeSecond();
+    $shareLink = ShareLink::factory()->create();
+    ShareLinkDownload::factory()->for($shareLink)->count(2)->create();
+    ShareLinkDownload::factory()->for($shareLink)->create(['created_at' => now()->subDays(2)]);
+    ShareLinkDownload::factory()->for($shareLink)->create(['created_at' => now()->subDays(8)]);
+
+    $this->actingAs($shareLink->file->user)
+        ->get(route('share-links.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('shareLinks.0.activity', [0, 0, 0, 0, 1, 0, 2]));
 });
 
 test('expired links do not reveal or serve the file', function () {

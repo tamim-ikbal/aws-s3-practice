@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { Form, Head, router, useHttp } from '@inertiajs/vue3';
-import { FileUp, Files, Link2, Trash2 } from '@lucide/vue';
-import { ref, useTemplateRef } from 'vue';
+import {
+    CircleAlert,
+    CircleCheck,
+    CloudUpload,
+    FileUp,
+    Files,
+    Link2,
+    Trash2,
+    X,
+} from '@lucide/vue';
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import FileController from '@/actions/App/Http/Controllers/Files/FileController';
 import FileUploadController from '@/actions/App/Http/Controllers/Files/FileUploadController';
 import ShareLinkController from '@/actions/App/Http/Controllers/ShareLinks/ShareLinkController';
@@ -49,21 +58,59 @@ type UploadTicket = {
 };
 
 const fileInput = useTemplateRef<HTMLInputElement>('fileInput');
-const uploadProgress = ref<number | null>(null);
-const uploadingName = ref('');
-const uploadError = ref<string | null>(null);
 const shareDuration = ref(props.durations[1]?.value ?? '1d');
+
+type UploadStatus = 'queued' | 'uploading' | 'done' | 'failed';
+
+type QueuedUpload = {
+    id: number;
+    file: File;
+    progress: number;
+    status: UploadStatus;
+    error: string | null;
+};
+
+const queue = ref<QueuedUpload[]>([]);
+const isProcessing = ref(false);
+const isDragging = ref(false);
+let nextUploadId = 1;
+let dragDepth = 0;
+let clearTimer: ReturnType<typeof setTimeout> | undefined;
 
 const uploadRequest = useHttp<
     { name: string; size: number; mime_type: string | null },
     UploadTicket
 >({ name: '', size: 0, mime_type: null });
 
+const finishedCount = computed(
+    () => queue.value.filter((item) => item.status === 'done').length,
+);
+
+const overallProgress = computed(() => {
+    if (queue.value.length === 0) {
+        return 0;
+    }
+
+    const totalBytes =
+        queue.value.reduce((sum, item) => sum + item.file.size, 0) || 1;
+    const sentBytes = queue.value.reduce(
+        (sum, item) =>
+            sum +
+            item.file.size *
+                (item.status === 'done' || item.status === 'failed'
+                    ? 1
+                    : item.progress / 100),
+        0,
+    );
+
+    return Math.round((sentBytes / totalBytes) * 100);
+});
+
 /**
  * Upload the bytes straight to storage (S3) using the signed URL,
  * so the app server never receives the file body.
  */
-function putToStorage(file: File, ticket: UploadTicket): Promise<void> {
+function putToStorage(item: QueuedUpload, ticket: UploadTicket): Promise<void> {
     return new Promise((resolve, reject) => {
         const request = new XMLHttpRequest();
         request.open('PUT', ticket.upload_url);
@@ -74,9 +121,7 @@ function putToStorage(file: File, ticket: UploadTicket): Promise<void> {
 
         request.upload.onprogress = (event) => {
             if (event.lengthComputable) {
-                uploadProgress.value = Math.round(
-                    (event.loaded / event.total) * 100,
-                );
+                item.progress = Math.round((event.loaded / event.total) * 100);
             }
         };
         request.onload = () =>
@@ -89,61 +134,171 @@ function putToStorage(file: File, ticket: UploadTicket): Promise<void> {
                     'Could not reach storage. Check the bucket CORS settings.',
                 ),
             );
-        request.send(file);
+        request.send(item.file);
     });
 }
 
-async function upload(event: Event): Promise<void> {
-    const file = (event.target as HTMLInputElement).files?.[0];
+function completeUpload(fileId: number): Promise<void> {
+    return new Promise((resolve) =>
+        router.post(
+            FileUploadController.complete.url(fileId),
+            {},
+            { preserveScroll: true, onFinish: () => resolve() },
+        ),
+    );
+}
 
-    if (!file) {
-        return;
-    }
-
-    uploadError.value = null;
-
-    if (file.size > props.maxUploadMb * 1024 * 1024) {
-        uploadError.value = `The file may not be larger than ${props.maxUploadMb} MB.`;
-        resetInput();
-
-        return;
-    }
-
-    uploadRequest.name = file.name;
-    uploadRequest.size = file.size;
-    uploadRequest.mime_type = file.type || null;
-    uploadingName.value = file.name;
+async function uploadOne(item: QueuedUpload): Promise<void> {
+    item.status = 'uploading';
+    uploadRequest.name = item.file.name;
+    uploadRequest.size = item.file.size;
+    uploadRequest.mime_type = item.file.type || null;
 
     try {
-        uploadProgress.value = 0;
-
         const ticket = await uploadRequest.post(
             FileUploadController.store.url(),
         );
 
-        await putToStorage(file, ticket);
+        await putToStorage(item, ticket);
+        await completeUpload(ticket.file_id);
 
-        router.post(
-            FileUploadController.complete.url(ticket.file_id),
-            {},
-            { preserveScroll: true },
-        );
+        item.progress = 100;
+        item.status = 'done';
     } catch (error) {
         const errors = uploadRequest.errors as Record<string, string>;
-        uploadError.value =
+        item.status = 'failed';
+        item.error =
             Object.values(errors)[0] ??
             (error instanceof Error ? error.message : 'Upload failed.');
-    } finally {
-        uploadProgress.value = null;
-        resetInput();
     }
 }
 
-function resetInput(): void {
+/** Upload queued files one after another, then tidy the list away. */
+async function processQueue(): Promise<void> {
+    if (isProcessing.value) {
+        return;
+    }
+
+    isProcessing.value = true;
+    clearTimeout(clearTimer);
+
+    let item = queue.value.find((entry) => entry.status === 'queued');
+
+    while (item) {
+        await uploadOne(item);
+        item = queue.value.find((entry) => entry.status === 'queued');
+    }
+
+    isProcessing.value = false;
+
+    if (queue.value.every((entry) => entry.status === 'done')) {
+        clearTimer = setTimeout(() => (queue.value = []), 2500);
+    }
+}
+
+function enqueue(files: FileList | File[]): void {
+    const maxBytes = props.maxUploadMb * 1024 * 1024;
+
+    for (const file of Array.from(files)) {
+        const isTooLarge = file.size > maxBytes;
+
+        queue.value.push({
+            id: nextUploadId++,
+            file,
+            progress: 0,
+            status: isTooLarge ? 'failed' : 'queued',
+            error: isTooLarge ? `Larger than ${props.maxUploadMb} MB.` : null,
+        });
+    }
+
+    processQueue();
+}
+
+function onFilesPicked(event: Event): void {
+    const files = (event.target as HTMLInputElement).files;
+
+    if (files?.length) {
+        enqueue(files);
+    }
+
     if (fileInput.value) {
         fileInput.value.value = '';
     }
 }
+
+function dismiss(id: number): void {
+    queue.value = queue.value.filter((item) => item.id !== id);
+}
+
+function carriesFiles(event: DragEvent): boolean {
+    return Array.from(event.dataTransfer?.types ?? []).includes('Files');
+}
+
+function onDragEnter(event: DragEvent): void {
+    if (!carriesFiles(event)) {
+        return;
+    }
+
+    event.preventDefault();
+    dragDepth++;
+    isDragging.value = true;
+}
+
+function onDragOver(event: DragEvent): void {
+    if (carriesFiles(event)) {
+        event.preventDefault();
+    }
+}
+
+function onDragLeave(event: DragEvent): void {
+    if (!carriesFiles(event)) {
+        return;
+    }
+
+    dragDepth = Math.max(0, dragDepth - 1);
+
+    if (dragDepth === 0) {
+        isDragging.value = false;
+    }
+}
+
+function onDrop(event: DragEvent): void {
+    if (!carriesFiles(event)) {
+        return;
+    }
+
+    event.preventDefault();
+    dragDepth = 0;
+    isDragging.value = false;
+
+    if (event.dataTransfer?.files.length) {
+        enqueue(event.dataTransfer.files);
+    }
+}
+
+function onEscape(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+        dragDepth = 0;
+        isDragging.value = false;
+    }
+}
+
+onMounted(() => {
+    window.addEventListener('dragenter', onDragEnter);
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    window.addEventListener('keydown', onEscape);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('dragenter', onDragEnter);
+    window.removeEventListener('dragover', onDragOver);
+    window.removeEventListener('dragleave', onDragLeave);
+    window.removeEventListener('drop', onDrop);
+    window.removeEventListener('keydown', onEscape);
+    clearTimeout(clearTimer);
+});
 </script>
 
 <template>
@@ -159,39 +314,131 @@ function resetInput(): void {
                 <input
                     ref="fileInput"
                     type="file"
+                    multiple
                     class="hidden"
-                    @change="upload"
+                    @change="onFilesPicked"
                 />
-                <Button
-                    :disabled="uploadProgress !== null"
-                    @click="fileInput?.click()"
-                >
-                    <Spinner v-if="uploadProgress !== null" />
+                <Button @click="fileInput?.click()">
+                    <Spinner v-if="isProcessing" />
                     <FileUp v-else />
-                    Upload file
+                    Upload files
                 </Button>
-                <InputError
-                    :message="uploadError ?? $page.props.errors?.file"
-                />
+                <span class="hidden text-xs text-ink-3 md:block"
+                    >or drop them anywhere on this page</span
+                >
+                <InputError :message="$page.props.errors?.file" />
             </div>
         </div>
 
-        <div v-if="uploadProgress !== null" class="raised pop-in">
+        <div v-if="queue.length" class="raised pop-in">
             <div class="card-head">
-                <span class="card-title truncate">{{ uploadingName }}</span>
+                <div class="flex items-center gap-2.5">
+                    <span class="tile tile-24"><CloudUpload /></span>
+                    <span class="card-title">Uploads</span>
+                    <span class="count"
+                        >{{ finishedCount }}/{{ queue.length }}</span
+                    >
+                </div>
                 <span class="num text-xs text-ink-2"
-                    >{{ uploadProgress }}%</span
+                    >{{ overallProgress }}%</span
                 >
             </div>
-            <div class="well p-4">
-                <div class="h-1 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                        class="h-full rounded-full bg-brand transition-[width] duration-150"
-                        :style="{ width: `${uploadProgress}%` }"
-                    />
+            <div class="well">
+                <div v-for="item in queue" :key="item.id" class="upload-row">
+                    <span
+                        class="grid size-6 place-items-center"
+                        :class="{
+                            'text-ok': item.status === 'done',
+                            'text-bad': item.status === 'failed',
+                            'text-brand': item.status === 'uploading',
+                            'text-ink-3': item.status === 'queued',
+                        }"
+                    >
+                        <CircleCheck
+                            v-if="item.status === 'done'"
+                            class="pop-in size-4"
+                        />
+                        <CircleAlert
+                            v-else-if="item.status === 'failed'"
+                            class="pop-in size-4"
+                        />
+                        <Spinner
+                            v-else-if="item.status === 'uploading'"
+                            class="size-4"
+                        />
+                        <FileUp v-else class="size-4" />
+                    </span>
+                    <div class="min-w-0">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <span
+                                class="truncate text-[13px] font-medium text-ink"
+                                :title="item.file.name"
+                                >{{ item.file.name }}</span
+                            >
+                            <span
+                                class="num shrink-0 text-xs"
+                                :class="
+                                    item.status === 'failed'
+                                        ? 'text-bad'
+                                        : 'text-ink-2'
+                                "
+                            >
+                                <template v-if="item.status === 'failed'">{{
+                                    item.error
+                                }}</template>
+                                <template v-else-if="item.status === 'queued'"
+                                    >Waiting ·
+                                    {{ formatBytes(item.file.size) }}</template
+                                >
+                                <template v-else-if="item.status === 'done'"
+                                    >Uploaded</template
+                                >
+                                <template v-else
+                                    >{{ item.progress }}% of
+                                    {{ formatBytes(item.file.size) }}</template
+                                >
+                            </span>
+                        </div>
+                        <div class="upload-bar">
+                            <div
+                                :class="{
+                                    'is-done': item.status === 'done',
+                                    'is-failed': item.status === 'failed',
+                                }"
+                                :style="{
+                                    width: `${item.status === 'failed' ? 100 : item.progress}%`,
+                                }"
+                            />
+                        </div>
+                    </div>
+                    <Button
+                        v-if="
+                            item.status === 'failed' || item.status === 'done'
+                        "
+                        size="icon"
+                        variant="ghost"
+                        aria-label="Remove from list"
+                        @click="dismiss(item.id)"
+                    >
+                        <X />
+                    </Button>
+                    <span v-else class="size-8" />
                 </div>
             </div>
         </div>
+
+        <Teleport to="body">
+            <div v-if="isDragging" class="dropzone">
+                <div class="dropzone-target">
+                    <span class="dropzone-icon"><CloudUpload /></span>
+                    <p class="text-base font-medium text-ink">Drop to upload</p>
+                    <p class="text-[13px] text-ink-2">
+                        Files go straight to storage · up to
+                        {{ maxUploadMb }} MB each
+                    </p>
+                </div>
+            </div>
+        </Teleport>
 
         <div class="raised">
             <div class="card-head">
@@ -204,7 +451,8 @@ function resetInput(): void {
             <div class="well table-scroll">
                 <div v-if="files.length === 0" class="empty">
                     <b>No files yet</b>
-                    Upload a file to create a share link for it.
+                    Upload a file, or drop one anywhere on this page, to create
+                    a share link for it.
                 </div>
                 <table v-else class="data-table">
                     <thead>

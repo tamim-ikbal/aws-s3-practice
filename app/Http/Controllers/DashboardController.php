@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FileStatus;
+use App\Models\ShareLinkDownload;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -24,6 +25,7 @@ class DashboardController extends Controller
                 'activeLinks' => $user->shareLinks()->where('expires_at', '>', now())->count(),
                 'downloads' => (int) $user->shareLinks()->sum('download_count'),
             ],
+            'activity' => ShareLinkDownload::dailyCountsForUser($user, 14),
         ]);
     }
 }

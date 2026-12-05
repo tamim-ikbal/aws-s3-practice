@@ -1219,3 +1219,324 @@
         font-size: 13px;
     }
 }
+
+/* ===================== Live features: countdowns, charts, drop zone, preview ===================== */
+@layer components {
+    .countdown {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .countdown-arc {
+        transition:
+            stroke-dashoffset 950ms linear,
+            stroke 400ms ease;
+    }
+
+    .countdown-label {
+        font-size: 12px;
+        font-weight: 500;
+        transition: color 400ms ease;
+    }
+
+    .countdown.is-urgent svg {
+        animation: urgent-pulse 1s ease-in-out infinite;
+    }
+
+    .sparkline rect {
+        transform-box: fill-box;
+        transform-origin: bottom;
+        animation: bar-grow 520ms var(--spring) backwards;
+    }
+
+    .activity {
+        display: grid;
+        gap: 14px;
+        padding: 16px;
+    }
+
+    .activity-summary {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .activity-plot {
+        position: relative;
+        height: 160px;
+        cursor: crosshair;
+        touch-action: pan-y;
+    }
+
+    .activity-line {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: draw 1.4s var(--ease-out-soft) 150ms forwards;
+        filter: drop-shadow(
+            0 4px 8px color-mix(in srgb, var(--p) 35%, transparent)
+        );
+    }
+
+    .activity-area {
+        animation: fade-up 900ms var(--ease-out-soft) 500ms backwards;
+    }
+
+    .activity-dot {
+        position: absolute;
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 2.5px solid var(--p);
+        box-shadow: 0 0 0 5px color-mix(in srgb, var(--p) 18%, transparent);
+        transform: translate(-50%, -50%);
+        pointer-events: none;
+        transition:
+            left 120ms var(--ease-out-soft),
+            top 120ms var(--ease-out-soft);
+    }
+
+    .activity-tip {
+        position: absolute;
+        top: -6px;
+        transform: translate(-50%, -100%);
+        white-space: nowrap;
+        pointer-events: none;
+        border-radius: 8px;
+        padding: 5px 9px;
+        font-size: 12px;
+        color: var(--ink-2);
+        background: var(--surface);
+        box-shadow: var(--pop-shadow);
+        transition: left 120ms var(--ease-out-soft);
+    }
+
+    .activity-tip b {
+        color: var(--ink);
+        font-weight: 500;
+    }
+
+    .activity-tip span {
+        margin-left: 6px;
+        color: var(--ink-3);
+    }
+
+    .activity-axis {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        color: var(--ink-3);
+    }
+
+    /* Full-screen drop zone on the Files page. */
+    .dropzone {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: color-mix(in srgb, var(--bg) 70%, transparent);
+        backdrop-filter: blur(10px) saturate(1.2);
+        animation: fade-in 160ms ease-out;
+    }
+
+    .dropzone-target {
+        position: relative;
+        display: grid;
+        justify-items: center;
+        gap: 10px;
+        width: min(520px, 100%);
+        padding: 48px 24px;
+        border-radius: 24px;
+        border: 2px dashed color-mix(in srgb, var(--p) 55%, transparent);
+        background: color-mix(in srgb, var(--p) 6%, var(--surface));
+        box-shadow: var(--pop-shadow);
+        text-align: center;
+        animation: pop 340ms var(--spring) backwards;
+    }
+
+    .dropzone-target::before {
+        content: '';
+        position: absolute;
+        inset: -2px;
+        border-radius: inherit;
+        background: radial-gradient(
+            circle at 50% 0%,
+            color-mix(in srgb, var(--p) 22%, transparent),
+            transparent 60%
+        );
+        pointer-events: none;
+    }
+
+    .dropzone-icon {
+        display: grid;
+        place-items: center;
+        width: 64px;
+        height: 64px;
+        border-radius: 18px;
+        color: white;
+        background: linear-gradient(
+            180deg,
+            var(--brand-top),
+            var(--p) 52%,
+            var(--brand-bottom)
+        );
+        box-shadow:
+            0 10px 30px -8px color-mix(in srgb, var(--p) 70%, transparent),
+            inset 0 1px 0 rgb(255 255 255 / 0.3);
+        animation: bob 1.6s ease-in-out infinite;
+    }
+
+    .dropzone-icon svg {
+        width: 28px;
+        height: 28px;
+    }
+
+    .upload-row {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 14px;
+        animation: rise 320ms var(--ease-out-soft) backwards;
+    }
+
+    .upload-row + .upload-row {
+        border-top: 1px solid var(--line);
+    }
+
+    .upload-bar {
+        height: 4px;
+        margin-top: 6px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--muted);
+    }
+
+    .upload-bar > div {
+        position: relative;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--p);
+        transition:
+            width 180ms ease-out,
+            background-color 300ms ease;
+        overflow: hidden;
+    }
+
+    .upload-bar > div::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            90deg,
+            transparent,
+            rgb(255 255 255 / 0.45),
+            transparent
+        );
+        animation: sheen 1.1s linear infinite;
+    }
+
+    .upload-bar > div.is-done {
+        background: var(--ok);
+    }
+
+    .upload-bar > div.is-done::after,
+    .upload-bar > div.is-failed::after {
+        display: none;
+    }
+
+    .upload-bar > div.is-failed {
+        background: var(--bad);
+    }
+
+    /* Shared file page */
+    .preview-frame {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        background: var(--well);
+        box-shadow: inset 0 0 0 1px var(--line);
+        animation: pop 420ms var(--spring) 80ms backwards;
+    }
+
+    .preview-frame img,
+    .preview-frame video {
+        display: block;
+        width: 100%;
+        max-height: 360px;
+        object-fit: contain;
+    }
+
+    .preview-frame iframe {
+        display: block;
+        width: 100%;
+        height: 360px;
+        border: 0;
+        background: white;
+    }
+
+    .expire-out {
+        animation: expire-out 700ms var(--ease-out-soft) both;
+    }
+}
+
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes bar-grow {
+    from {
+        transform: scaleY(0);
+    }
+}
+
+@keyframes bob {
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes sheen {
+    from {
+        transform: translateX(-100%);
+    }
+    to {
+        transform: translateX(100%);
+    }
+}
+
+@keyframes urgent-pulse {
+    50% {
+        scale: 1.12;
+        filter: drop-shadow(
+            0 0 6px color-mix(in srgb, var(--bad) 60%, transparent)
+        );
+    }
+}
+
+@keyframes expire-out {
+    to {
+        opacity: 0;
+        filter: grayscale(1) blur(6px);
+        transform: scale(0.96);
+    }
+}

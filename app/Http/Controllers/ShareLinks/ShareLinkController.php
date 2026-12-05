@@ -12,6 +12,7 @@ use App\Http\Requests\ShareLinks\StoreShareLinkRequest;
 use App\Http\Requests\ShareLinks\UpdateShareLinkRequest;
 use App\Models\File;
 use App\Models\ShareLink;
+use App\Models\ShareLinkDownload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -24,21 +25,28 @@ class ShareLinkController extends Controller
      */
     public function index(Request $request): Response
     {
+        $shareLinks = $request->user()->shareLinks()
+            ->with('file:id,name,size')
+            ->latest('share_links.created_at')
+            ->get();
+
+        $activity = ShareLinkDownload::dailyCountsByLink(
+            $shareLinks->map(fn (ShareLink $shareLink) => $shareLink->id)->all(),
+            7,
+        );
+
         return Inertia::render('share-links/Index', [
-            'shareLinks' => $request->user()->shareLinks()
-                ->with('file:id,name,size')
-                ->latest('share_links.created_at')
-                ->get()
-                ->map(fn (ShareLink $shareLink) => [
-                    'id' => $shareLink->id,
-                    'url' => $shareLink->publicUrl(),
-                    'file_name' => $shareLink->file->name,
-                    'file_size' => $shareLink->file->size,
-                    'expires_at' => $shareLink->expires_at->toIso8601String(),
-                    'is_expired' => $shareLink->isExpired(),
-                    'download_count' => $shareLink->download_count,
-                    'created_at' => $shareLink->created_at?->toIso8601String(),
-                ]),
+            'shareLinks' => $shareLinks->map(fn (ShareLink $shareLink) => [
+                'id' => $shareLink->id,
+                'url' => $shareLink->publicUrl(),
+                'file_name' => $shareLink->file->name,
+                'file_size' => $shareLink->file->size,
+                'expires_at' => $shareLink->expires_at->toIso8601String(),
+                'is_expired' => $shareLink->isExpired(),
+                'download_count' => $shareLink->download_count,
+                'activity' => $activity[$shareLink->id] ?? [],
+                'created_at' => $shareLink->created_at?->toIso8601String(),
+            ]),
             'durations' => ShareLinkDuration::options(),
         ]);
     }
